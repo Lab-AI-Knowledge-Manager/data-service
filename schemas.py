@@ -23,46 +23,55 @@ class KnowledgeArtifactBase(BaseModel):
     type: str
     title: str
     content: Optional[str] = None
-    status: Optional[str] = "suggestion"
+    status: Optional[str] = "Suggestion"
     tags: Optional[str] = None
     notes: Optional[str] = None
     external_link: Optional[str] = None
     is_bookmarked: Optional[bool] = False
+    relevance_score: Optional[float] = 0.0
     chat_history: Optional[Any] = None
 
 
 class KnowledgeArtifactCreate(KnowledgeArtifactBase):
     knowledge_source_id: int
+    relevance_score: Optional[float] = 0.0
 
 
 class KnowledgeArtifactSchema(KnowledgeArtifactBase):
     id: int
     knowledge_source_id: int
+    relevance_score: float
     model_config = ConfigDict(from_attributes=True)
 
 
 # --- Knowledge Source Schemas ---
 class KnowledgeSourceBase(BaseModel):
-    path: str
+    
     source_metadata: Optional[Any] = None
     raw_text: Optional[str] = None
-    trustworthiness: Optional[float] = 0.0
+    trustworthiness: Optional[int] = 1
+    engineer_notes: Optional[str] = None
+    path: Optional[str] = None
+    relevance_score: Optional[float] = 0.0
     is_favourite: Optional[bool] = False
 
 
 class KnowledgeSourceCreate(KnowledgeSourceBase):
-    pass
+    project_id: int
+    trustworthiness: Optional[int] = 1
+    relevance_score: Optional[float] = 0.0
 
 
 class KnowledgeSourceDownload(BaseModel):
     """Schema for downloading a paper and creating a knowledge source."""
     url: str
     source_metadata: Optional[Any] = None
-    trustworthiness: Optional[float] = 0.0
+    trustworthiness: Optional[int] = 1
 
 
 class KnowledgeSourceSchema(KnowledgeSourceBase):
     id: int
+    project_id: int
     artifacts: List[KnowledgeArtifactSchema] = []
     model_config = ConfigDict(from_attributes=True)
 
