@@ -86,7 +86,6 @@ class KnowledgeArtifactDB(Base):
     notes = Column(Text, nullable=True)
     external_link = Column(String, nullable=True)
     is_bookmarked = Column(Boolean, default=False)
-    relevance_score = Column(Float, nullable=False, default=0.0)
     chat_history = Column(JSON, nullable=True)
 
     __table_args__ = (

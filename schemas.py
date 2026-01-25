@@ -12,6 +12,9 @@ class ResearcherBase(BaseModel):
 class ResearcherCreate(ResearcherBase):
     pass
 
+class ResearcherUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
 
 class ResearcherSchema(ResearcherBase):
     id: int
@@ -28,19 +31,16 @@ class KnowledgeArtifactBase(BaseModel):
     notes: Optional[str] = None
     external_link: Optional[str] = None
     is_bookmarked: Optional[bool] = False
-    relevance_score: Optional[float] = 0.0
     chat_history: Optional[Any] = None
 
 
 class KnowledgeArtifactCreate(KnowledgeArtifactBase):
     knowledge_source_id: int
-    relevance_score: Optional[float] = 0.0
 
 
 class KnowledgeArtifactSchema(KnowledgeArtifactBase):
     id: int
     knowledge_source_id: int
-    relevance_score: float
     model_config = ConfigDict(from_attributes=True)
 
 
