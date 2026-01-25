@@ -13,21 +13,11 @@ from models import KnowledgeSourceDB, ProjectDB
 from schemas import (
     KnowledgeSourceSchema,
     KnowledgeSourceCreate,
+    KnowledgeSourceUpdate,
     KnowledgeSourceDownload,
 )
 
 router = APIRouter(prefix="/knowledge-sources", tags=["knowledge-sources"])
-
-
-@router.post("/", response_model=KnowledgeSourceSchema)
-def create_knowledge_source(ks: KnowledgeSourceCreate, db: Session = Depends(get_db)):
-    """Create a new knowledge source."""
-    db_ks = KnowledgeSourceDB(**ks.model_dump())
-    db.add(db_ks)
-    db.commit()
-    db.refresh(db_ks)
-    return db_ks
-
 
 @router.get("/", response_model=List[KnowledgeSourceSchema])
 def read_knowledge_sources(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
@@ -45,9 +35,24 @@ def read_knowledge_source(ks_id: int, db: Session = Depends(get_db)):
     return ks
 
 
-@router.put("/{ks_id}", response_model=KnowledgeSourceSchema)
-def update_knowledge_source(ks_id: int, ks_update: KnowledgeSourceCreate, db: Session = Depends(get_db)):
-    """Update a knowledge source."""
+@router.post("/", response_model=KnowledgeSourceSchema)
+def create_knowledge_source(ks: KnowledgeSourceCreate, db: Session = Depends(get_db)):
+    """Create a new knowledge source."""
+    
+    project = db.query(ProjectDB).filter(ProjectDB.id == ks.project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail=f"Project {ks.project_id} not found")
+    
+    db_ks = KnowledgeSourceDB(**ks.model_dump())
+    db.add(db_ks)
+    db.commit()
+    db.refresh(db_ks)
+    return db_ks
+
+
+@router.patch("/{ks_id}", response_model=KnowledgeSourceSchema)
+def update_knowledge_source(ks_id: int, ks_update: KnowledgeSourceUpdate, db: Session = Depends(get_db)):
+    """Update a knowledge source"""
     db_ks = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.id == ks_id).first()
     if db_ks is None:
         raise HTTPException(status_code=404, detail="Knowledge source not found")
@@ -58,6 +63,18 @@ def update_knowledge_source(ks_id: int, ks_update: KnowledgeSourceCreate, db: Se
     db.commit()
     db.refresh(db_ks)
     return db_ks
+
+@router.delete("/{ks_id}", response_model=dict)
+def delete_knowledge_source(ks_id: int, db: Session = Depends(get_db)):
+    """Delete a knowledge source by KSID (and its artifacts)"""
+    db_ks = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.id == ks_id).first()
+    if db_ks is None:
+        raise HTTPException(status_code=404, detail="Knowledge source not found")
+    
+    db.delete(db_ks)
+    db.commit()
+
+    return {"detail": f"Knowledge source {ks_id} (and its knowledge artifacts) deleted successfully"}
 
 
 # Note: This endpoint uses /projects/ prefix but is here for logical grouping with KS operations

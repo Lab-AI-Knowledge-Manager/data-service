@@ -6,7 +6,7 @@ from typing import List
 
 from database import get_db
 from models import ProjectDB, ResearcherDB, KnowledgeSourceDB
-from schemas import ProjectSchema, ProjectCreate, ProjectUpdate, ResearcherSchema
+from schemas import ProjectSchema, ProjectCreate, ProjectUpdate, ResearcherSchema, KnowledgeSourceSchema
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -96,14 +96,14 @@ def update_project(project_id: int, project_update: ProjectUpdate, db: Session =
 
 @router.delete("/{project_id}", response_model=dict)
 def delete_project(project_id: int, db: Session = Depends(get_db)):
-    """Delete a project by ID"""
+    """Delete a project by ID (and its knowledge sources)"""
     project = db.query(ProjectDB).filter(ProjectDB.id == project_id).first()
     if project is None:
         raise HTTPException(status_code=404, detail="Project not found")
 
     db.delete(project)
     db.commit()
-    return {"detail": f"Project {project_id} deleted successfully"}
+    return {"detail": f"Project {project_id} (and its knowledge sources) deleted successfully"}
 
 @router.delete("/{project_id}/researchers/{researcher_id}")
 def delete_researcher_from_project(project_id: int, researcher_id: int, db: Session = Depends(get_db)):
@@ -125,19 +125,14 @@ def delete_researcher_from_project(project_id: int, researcher_id: int, db: Sess
 
     return project
 
-# Not yet!
-@router.post("/{project_id}/knowledge-sources/{ks_id}", response_model=ProjectSchema)
-def add_knowledge_source_to_project(project_id: int, ks_id: int, db: Session = Depends(get_db)):
-    """Add a knowledge source to a project."""
+@router.get("/{project_id}/knowledge-sources", response_model=List[KnowledgeSourceSchema])
+def read_knowledge_sources(project_id: int, db: Session = Depends(get_db)):
+    """Get all knowledge sources of a project"""
     project = db.query(ProjectDB).filter(ProjectDB.id == project_id).first()
     if not project:
         raise HTTPException(status_code=404, detail="Project not found")
-    
-    knowledge_source = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.id == ks_id).first()
-    if not knowledge_source:
-        raise HTTPException(status_code=404, detail="Knowledge source not found")
-    
-    project.knowledge_sources.append(knowledge_source)
-    db.commit()
-    db.refresh(project)
-    return project
+
+    knowledge_sources = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.project_id == project.id).all()
+
+    return knowledge_sources
+

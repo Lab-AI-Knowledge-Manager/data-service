@@ -61,6 +61,10 @@ class KnowledgeSourceCreate(KnowledgeSourceBase):
     trustworthiness: Optional[int] = 1
     relevance_score: Optional[float] = 0.0
 
+class KnowledgeSourceUpdate(BaseModel):
+    trustworthiness: Optional[int] = None
+    engineer_notes: Optional[str] = None
+    is_favourite: Optional[bool] = False
 
 class KnowledgeSourceDownload(BaseModel):
     """Schema for downloading a paper and creating a knowledge source."""
