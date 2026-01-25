@@ -92,6 +92,10 @@ class ProjectBase(BaseModel):
 class ProjectCreate(ProjectBase):
     pass
 
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = None
+    ml_project_definition: Optional[str] = None
+    tags: Optional[str] = None
 
 class ProjectSchema(ProjectBase):
     id: int
