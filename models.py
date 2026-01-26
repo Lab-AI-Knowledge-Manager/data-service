@@ -96,11 +96,7 @@ class KnowledgeArtifactDB(Base):
         CheckConstraint(
             "status IN ('Suggestion', 'Final')",
             name="status_check"
-        ),
-        CheckConstraint(
-            "relevance_score BETWEEN 0 AND 100",
-            name="relevance_score_check"
-        ),
+        )
     )
     
     # Many-to-one relationship to KS

@@ -1,6 +1,6 @@
 """Pydantic schemas for request/response validation."""
 from pydantic import BaseModel, ConfigDict
-from typing import List, Optional, Any
+from typing import List, Optional, Any, Literal
 
 
 # --- Researcher Schemas ---
@@ -37,7 +37,15 @@ class KnowledgeArtifactBase(BaseModel):
 class KnowledgeArtifactCreate(KnowledgeArtifactBase):
     knowledge_source_id: int
 
-
+class KnowledgeArtifactUpdate(BaseModel):
+    title: Optional[str] = None
+    content: Optional[str] = None
+    status: Optional[Literal["Suggestion", "Final"]] = "Suggestion"
+    tags: Optional[str] = None
+    notes: Optional[str] = None
+    external_link: Optional[str] = None
+    is_bookmarked: Optional[bool] = None
+    
 class KnowledgeArtifactSchema(KnowledgeArtifactBase):
     id: int
     knowledge_source_id: int
