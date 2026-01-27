@@ -1,11 +1,12 @@
 """Project endpoints."""
 from fastapi import APIRouter, HTTPException, Depends, UploadFile
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 from typing import List
 
 from database import get_db
 from models import ProjectDB, ResearcherDB, KnowledgeSourceDB
-from schemas import ProjectSchema, ProjectCreate, KnowledgeSourceDownload
+from schemas import ProjectSchema, ProjectCreate, ProjectUpdate, KnowledgeSourceDownload, ResearcherSchema
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 
@@ -35,10 +36,30 @@ def read_project(project_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Project not found")
     return project
 
+@router.get("/{project_id}/researchers", response_model=List[ResearcherSchema])
+def read_researcher_of_project(project_id: int, db: Session = Depends(get_db)):
+    """Get all researchers of a project"""
+    project = db.query(ProjectDB).filter(ProjectDB.id == project_id).first()
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    return project.researchers
 
-@router.put("/{project_id}", response_model=ProjectSchema)
-def update_project(project_id: int, project_update: ProjectCreate, db: Session = Depends(get_db)):
-    """Update a project."""
+@router.get("/{project_id}/researchers/count", response_model=int)
+def get_researcher_count(project_id: int, db: Session = Depends(get_db)): 
+    """Get the total number of researchers of a project"""
+    project = db.query(ProjectDB).filter(ProjectDB.id == project_id).first()
+    if project is None:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    total = len(project.researchers)
+    return total
+
+
+
+@router.patch("/{project_id}", response_model=ProjectSchema)
+def update_project(project_id: int, project_update: ProjectUpdate, db: Session = Depends(get_db)):
+    """Update a project's name, definition or tags by ID."""
     db_project = db.query(ProjectDB).filter(ProjectDB.id == project_id).first()
     if db_project is None:
         raise HTTPException(status_code=404, detail="Project not found")
@@ -46,10 +67,12 @@ def update_project(project_id: int, project_update: ProjectCreate, db: Session =
     for key, value in project_update.model_dump(exclude_unset=True).items():
         setattr(db_project, key, value)
     
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        raise HTTPException(status_code=400, detail="Project name has existed")
     db.refresh(db_project)
     return db_project
-
 
 @router.delete("/{project_id}", status_code=204)
 def delete_project(project_id: int, db: Session = Depends(get_db)):
@@ -74,6 +97,8 @@ def add_researcher_to_project(project_id: int, researcher_id: int, db: Session =
     if not researcher:
         raise HTTPException(status_code=404, detail="Researcher not found")
     
+    if researcher in project.researchers: 
+        raise HTTPException(status_code=404, detail=f"Researcher with id {researcher_id} is already in project {project_id}")
     project.researchers.append(researcher)
     db.commit()
     db.refresh(project)
@@ -83,6 +108,26 @@ def add_researcher_to_project(project_id: int, researcher_id: int, db: Session =
     project.knowledge_sources.append(knowledge_source)
     db.commit()
     db.refresh(project)
+    return project
+
+@router.delete("/{project_id}/researchers/{researcher_id}")
+def delete_researcher_from_project(project_id: int, researcher_id: int, db: Session = Depends(get_db)):
+    """Delete one researcher by ID from a project"""
+    project = db.query(ProjectDB).filter(ProjectDB.id == project_id).first()
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+    
+    researcher = db.query(ResearcherDB).filter(ResearcherDB.id == researcher_id).first()
+    if not researcher:
+        raise HTTPException(status_code=404, detail="Researcher not found")
+
+    if researcher not in project.researchers:
+        raise HTTPException(status_code=400, detail=f"Researcher with id {researcher_id} is not in project {project_id}")
+    
+    project.researchers.remove(researcher)
+    db.commit()
+    db.refresh(project)
+
     return project
 
 

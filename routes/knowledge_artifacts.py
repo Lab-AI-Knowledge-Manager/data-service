@@ -46,7 +46,7 @@ def read_knowledge_artifact(artifact_id: int, db: Session = Depends(get_db)):
     return artifact
 
 
-@router.put("/{artifact_id}", response_model=KnowledgeArtifactSchema)
+@router.patch("/{artifact_id}", response_model=KnowledgeArtifactSchema)
 def update_knowledge_artifact(artifact_id: int, artifact_update: KnowledgeArtifactUpdate, db: Session = Depends(get_db)):
     """Update a knowledge artifact."""
     db_artifact = db.query(KnowledgeArtifactDB).filter(KnowledgeArtifactDB.id == artifact_id).first()

@@ -15,6 +15,7 @@ from models import KnowledgeSourceDB, ProjectDB
 from schemas import (
     KnowledgeSourceSchema,
     KnowledgeSourceCreate,
+    KnowledgeSourceUpdate,
     KnowledgeSourceDownload,
 )
 
@@ -61,9 +62,9 @@ def get_knowledge_source_content(ks_id: int, db: Session = Depends(get_db)):
     return FileResponse(ks.path, media_type="application/pdf", filename=os.path.basename(ks.path), content_disposition_type="inline")
 
 
-@router.put("/{ks_id}", response_model=KnowledgeSourceSchema)
-def update_knowledge_source(ks_id: int, ks_update: KnowledgeSourceCreate, db: Session = Depends(get_db)):
-    """Update a knowledge source."""
+@router.patch("/{ks_id}", response_model=KnowledgeSourceSchema)
+def update_knowledge_source(ks_id: int, ks_update: KnowledgeSourceUpdate, db: Session = Depends(get_db)):
+    """Update a knowledge source (only tags and isFavorite)."""
     db_ks = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.id == ks_id).first()
     if db_ks is None:
         raise HTTPException(status_code=404, detail="Knowledge source not found")
@@ -75,6 +76,17 @@ def update_knowledge_source(ks_id: int, ks_update: KnowledgeSourceCreate, db: Se
     db.refresh(db_ks)
     return db_ks
 
+@router.delete("/{ks_id}", response_model=dict)
+def delete_knowledge_source(ks_id: int, db: Session = Depends(get_db)):
+    """Delete a knowledge source by KSID (and its artifacts)"""
+    db_ks = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.id == ks_id).first()
+    if db_ks is None:
+        raise HTTPException(status_code=404, detail="Knowledge source not found")
+    
+    db.delete(db_ks)
+    db.commit()
+
+    return {"detail": f"Knowledge source {ks_id} (and its knowledge artifacts) deleted successfully"}
 
 # Note: This endpoint uses /projects/ prefix but is here for logical grouping with KS operations
 def download_paper_for_project(

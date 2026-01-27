@@ -12,6 +12,9 @@ class ResearcherBase(BaseModel):
 class ResearcherCreate(ResearcherBase):
     pass
 
+class ResearcherUpdate(BaseModel):
+    name: Optional[str] = None
+    email: Optional[str] = None
 
 class ResearcherSchema(ResearcherBase):
     id: int
@@ -75,6 +78,9 @@ class KnowledgeSourceBase(BaseModel):
 class KnowledgeSourceCreate(KnowledgeSourceBase):
     pass
 
+class KnowledgeSourceUpdate(BaseModel):
+    tags: Optional[str] = None
+    is_favourite: Optional[bool] = False
 
 class KnowledgeSourceDownload(BaseModel):
     """Schema for downloading a paper and creating a knowledge source."""
@@ -112,6 +118,10 @@ class ProjectBase(BaseModel):
 class ProjectCreate(ProjectBase):
     pass
 
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = None
+    ml_project_definition: Optional[str] = None
+    tags: Optional[str] = None
 
 class ProjectSchema(ProjectBase):
     id: int
