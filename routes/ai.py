@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from database import get_db
 from models import KnowledgeSourceDB, KnowledgeArtifactDB
 from services.llm_service import llm_service_client
+from services.file_management import get_doc_id_from_path
 from config import settings
 
 router = APIRouter(prefix="/ai", tags=["ai"])
@@ -126,18 +127,21 @@ async def extract_artifacts(request: ExtractArtifactsRequest, db: Session = Depe
 
 @router.post("/chat")
 async def chat_with_context(request: ChatRequest, db: Session = Depends(get_db)):
-    """Chat with LLM, optionally with context from a knowledge source."""
-    context = None
+    """Chat with LLM, targeting a specific document via doc_id."""
+    doc_id = None
     
     if request.knowledge_source_id:
         ks = db.query(KnowledgeSourceDB).filter(KnowledgeSourceDB.id == request.knowledge_source_id).first()
-        if ks and ks.raw_text:
-            context = ks.raw_text[:4000]  # Limit context length
+        if ks:
+             doc_id = get_doc_id_from_path(ks.path)
     
+    if not doc_id:
+         raise HTTPException(status_code=400, detail="Valid Knowledge Source ID required for chat context.")
+
+    # Call the LLM service with the correct signature (doc_id, query)
     result = await llm_service_client.chat(
-        message=request.message,
-        context=context,
-        chat_history=request.chat_history
+        doc_id=doc_id,
+        query=request.message
     )
     return result
 

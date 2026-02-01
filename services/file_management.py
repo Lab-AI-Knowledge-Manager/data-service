@@ -1,42 +1,49 @@
 import os
 import shutil
-import aiofiles
 import httpx
 from fastapi import UploadFile
-from typing import Optional
-from config import settings
 
-def ensure_directory(path: str):
-    """Ensure that a directory exists."""
-    os.makedirs(path, exist_ok=True)
+def save_upload_file(upload_file: UploadFile, destination: str) -> str:
+    """
+    Save an uploaded file to the destination path.
+    """
+    try:
+        with open(destination, "wb") as buffer:
+            shutil.copyfileobj(upload_file.file, buffer)
+        return destination
+    finally:
+        upload_file.file.close()
 
-async def save_upload_file(file: UploadFile, destination: str) -> str:
+async def download_file(url: str, destination: str) -> str:
     """
-    Save an uploaded file to the destination.
+    Download a file from a URL to the destination path.
     """
-    ensure_directory(os.path.dirname(destination))
+    async with httpx.AsyncClient() as client:
+        response = await client.get(url, follow_redirects=True)
+        response.raise_for_status()
+        
+        with open(destination, "wb") as f:
+            async for chunk in response.aiter_bytes():
+                f.write(chunk)
     
-    async with aiofiles.open(destination, 'wb') as out_file:
-        while content := await file.read(1024 * 1024):  # Read in chunks
-            await out_file.write(content)
-            
     return destination
 
-async def download_file(url: str, destination: str) -> Optional[str]:
+def get_doc_id_from_path(path: str) -> str:
     """
-    Download a file from a URL to the destination.
-    """
-    ensure_directory(os.path.dirname(destination))
+    Extracts the document ID (JSON filename) from a raw PDF file path.
     
-    try:
-        async with httpx.AsyncClient() as client:
-            async with client.stream('GET', url) as response:
-                response.raise_for_status()
-                async with aiofiles.open(destination, 'wb') as out_file:
-                    async for chunk in response.aiter_bytes():
-                        await out_file.write(chunk)
-        return destination
-    except Exception as e:
-        # minimal logging here, could be improved
-        print(f"Failed to download file: {e}") 
-        return None
+    The doc_id is expected to be the filename of the PDF with the extension 
+    changed to .json.
+    
+    Args:
+        path: The full path to the PDF file (e.g., /path/to/paper.pdf)
+        
+    Returns:
+        The corresponding JSON filename (e.g., paper.json)
+    """
+    if not path:
+        return ""
+        
+    filename = os.path.basename(path)
+    base_name = os.path.splitext(filename)[0]
+    return f"{base_name}.json"

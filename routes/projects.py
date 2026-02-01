@@ -107,7 +107,7 @@ async def upload_paper_to_project(
     raw_path = settings.get_raw_papers_path(project_id)
     file_path = os.path.join(raw_path, filename)
     
-    saved_path = await save_upload_file(file, file_path)
+    saved_path = save_upload_file(file, file_path)
     
     # 3. Create Initial Knowledge Source
     ks = KnowledgeSourceDB(
